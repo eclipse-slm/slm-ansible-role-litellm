@@ -38,6 +38,8 @@ The role expects these values to be set for each deployment:
 - `slm_ansible_role_litellm_compose_networks`: dict rendered verbatim under the top-level `networks:` key in the compose override — use to declare external networks the service should join, default `{}`
 - `slm_ansible_role_litellm_master_key`: pre-defined LiteLLM master key; takes priority over an existing `.env` on the target host and over auto-generation, default `""` (key is read from existing `.env` or generated)
 - `slm_ansible_role_litellm_salt_key`: pre-defined LiteLLM salt key; same priority rules as `slm_ansible_role_litellm_master_key`, default `""`
+- `slm_ansible_role_litellm_environment`: dict of additional environment variables of the LiteLLM container, e.g. provider API keys that the config refers to as `os.environ/NAME`, default `{}`
+- `slm_ansible_role_litellm_db_password`: password of the Postgres database of LiteLLM; same priority rules as the keys: the value set here, else the one of an existing `.env`, else a generated one. An existing deployment of an older version of the role (its `.env` has no password) keeps the former fixed password, because its database was created with it. Default `""`
 
 ## Role outputs
 
