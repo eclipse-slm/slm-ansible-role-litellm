@@ -12,3 +12,4 @@ slm_ansible_role_litellm_db_password: ""
 slm_ansible_role_litellm_service_labels: {}
 slm_ansible_role_litellm_root_path: ""
 slm_ansible_role_litellm_expose_port: true
+slm_ansible_role_litellm_environment: {}
