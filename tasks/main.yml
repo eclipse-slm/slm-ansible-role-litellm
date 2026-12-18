@@ -17,12 +17,15 @@
 # - slm_ansible_role_litellm_compose_networks: dict rendered under top-level networks — use to declare external networks (default: {})
 # - slm_ansible_role_litellm_master_key: pre-defined LiteLLM master key; takes priority over existing .env and auto-generation (default: "")
 # - slm_ansible_role_litellm_salt_key: pre-defined LiteLLM salt key; takes priority over existing .env and auto-generation (default: "")
+# - slm_ansible_role_litellm_db_password: password of the Postgres database of LiteLLM; takes priority over an existing .env and auto-generation
+#   (default: ""; a deployment of an older version of the role, whose .env has no password, keeps the former fixed one)
 # - slm_ansible_role_litellm_service_labels: dict rendered under services.litellm.labels (default: {})
 # - slm_ansible_role_litellm_root_path: value for SERVER_ROOT_PATH when LiteLLM runs behind a path prefix (default: "")
 # - slm_ansible_role_litellm_expose_port: publish the host port for LiteLLM (default: true)
 ### Outputs:
 # - slm_ansible_role_litellm_resolved_master_key: effective master key used for this deployment (no_log: true)
 # - slm_ansible_role_litellm_resolved_salt_key: effective salt key used for this deployment (no_log: true)
+# - slm_ansible_role_litellm_resolved_db_password: effective database password used for this deployment (no_log: true)
 
 - name: LITELLM | Ensure LiteLLM directories exists
   ansible.builtin.file:
@@ -57,6 +60,15 @@
           | default('')
         )
       }}
+    litellm_db_password_file: >-
+      {{
+        (
+          (litellm_env_file_content.content | default('') | b64decode)
+          | regex_findall('(?m)^LITELLM_DB_PASSWORD=(.+)$')
+          | first
+          | default('')
+        )
+      }}
     litellm_salt_key_file: >-
       {{
         (
@@ -69,6 +81,8 @@
   changed_when: false
   no_log: true
 
+# An .env of an older version of the role has no database password: the database of that deployment was created with the former fixed
+# one, so it is kept (a new password would lock LiteLLM out of its database)
 - name: LITELLM | Resolve effective LiteLLM keys
   ansible.builtin.set_fact:
     litellm_master_key: >-
@@ -91,6 +105,20 @@
           else 'sk-' ~ lookup('password', '/dev/null length=32 chars=ascii_letters,digits')
         )
       }}
+    litellm_db_password: >-
+      {{
+        slm_ansible_role_litellm_db_password
+        if (slm_ansible_role_litellm_db_password | length > 0)
+        else (
+          litellm_db_password_file
+          if (litellm_db_password_file | length > 0)
+          else (
+            'dbpassword1234'
+            if (litellm_env_file_stat.stat.exists and (litellm_master_key_file | length > 0))
+            else lookup('password', '/dev/null length=32 chars=ascii_letters,digits')
+          )
+        )
+      }}
   changed_when: false
   no_log: true
 
@@ -98,6 +126,7 @@
   ansible.builtin.set_fact:
     slm_ansible_role_litellm_resolved_master_key: "{{ litellm_master_key }}"
     slm_ansible_role_litellm_resolved_salt_key: "{{ litellm_salt_key }}"
+    slm_ansible_role_litellm_resolved_db_password: "{{ litellm_db_password }}"
   changed_when: false
   no_log: true
 
@@ -114,6 +143,7 @@
     content: |
       LITELLM_MASTER_KEY={{ litellm_master_key }}
       LITELLM_SALT_KEY={{ litellm_salt_key }}
+      LITELLM_DB_PASSWORD={{ litellm_db_password }}
   no_log: true
 
 - name: LITELLM | Remove stale directory stub at config file path

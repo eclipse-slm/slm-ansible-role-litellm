@@ -22,3 +22,16 @@
           - litellm_http.status is defined
           - litellm_http.status | int < 400
         fail_msg: "LiteLLM did not respond successfully on localhost:4000 (status={{ litellm_http.status | default('unknown') }})"
+
+    - name: Read the .env file of the deployment
+      ansible.builtin.slurp:
+        src: /opt/litellm/deployment/.env
+      register: litellm_env
+      no_log: true
+
+    - name: Assert the database password is generated, not the former fixed one
+      ansible.builtin.assert:
+        that:
+          - (litellm_env.content | b64decode) is regex('(?m)^LITELLM_DB_PASSWORD=[A-Za-z0-9]{32}$')
+        fail_msg: "LITELLM_DB_PASSWORD is missing in the .env file or has an unexpected form"
+      no_log: true

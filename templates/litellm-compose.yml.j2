@@ -3,7 +3,7 @@ services:
   litellm:
     image: docker.litellm.ai/berriai/litellm-database:{{ slm_ansible_role_litellm_version }}
     environment:
-      DATABASE_URL: "postgresql://llmproxy:dbpassword1234@db:5432/litellm"
+      DATABASE_URL: "postgresql://llmproxy:${LITELLM_DB_PASSWORD}@db:5432/litellm"
       STORE_MODEL_IN_DB: "True"
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
@@ -17,7 +17,7 @@ services:
     environment:
       POSTGRES_DB: litellm
       POSTGRES_USER: llmproxy
-      POSTGRES_PASSWORD: dbpassword1234
+      POSTGRES_PASSWORD: ${LITELLM_DB_PASSWORD}
     volumes:
       - litellm_postgres_data:/var/lib/postgresql/data
     healthcheck:
