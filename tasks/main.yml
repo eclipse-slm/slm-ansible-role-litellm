@@ -163,7 +163,8 @@
 - name: LITELLM | Create LiteLLM compose override for config mount
   ansible.builtin.copy:
     dest: "{{ slm_ansible_role_litellm_docker_compose_dir }}/litellm.override.yml"
-    mode: "0644"
+    # may contain the API keys of slm_ansible_role_litellm_environment
+    mode: "0600"
     content: |
       services:
         litellm:
@@ -208,6 +209,7 @@
       {% if slm_ansible_role_litellm_compose_networks | length > 0 %}
         {{ slm_ansible_role_litellm_compose_networks | to_nice_yaml(indent=2) | indent(8) }}
       {% endif %}
+  no_log: "{{ slm_ansible_role_litellm_environment | length > 0 }}"
   register: override_file_creation
 
 - name: LITELLM | Start LiteLLM with Docker Compose
