@@ -87,7 +87,7 @@ When the role runs, it creates these files and directories:
 - `${slm_ansible_role_litellm_docker_compose_dir}/.env`
 - `${slm_ansible_role_litellm_config_dir}/litellm_config.yaml`
 
-The service is exposed on the configured host port, with the default internal container port set to `4000`.
+The service is exposed on the configured host port, with the default internal container port set to `4000`. Without `slm_ansible_role_litellm_service_networks`, LiteLLM then also joins the default network of the compose project (Docker publishes no port of a container that is only in internal networks).
 
 ## Health and verification
 
