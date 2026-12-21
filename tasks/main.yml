@@ -148,7 +148,15 @@
       LITELLM_DB_PASSWORD={{ litellm_db_password }}
   no_log: true
 
+# A bind mount of a missing file makes Docker create a directory at its path; remove only such a directory, never the config file
+# itself (removing and rendering it again on every run broke idempotence)
+- name: LITELLM | Check the config file path
+  ansible.builtin.stat:
+    path: "{{ slm_ansible_role_litellm_config_dir }}/litellm_config.yaml"
+  register: litellm_config_path_stat
+
 - name: LITELLM | Remove stale directory stub at config file path
+  when: litellm_config_path_stat.stat.isdir | default(false)
   ansible.builtin.file:
     path: "{{ slm_ansible_role_litellm_config_dir }}/litellm_config.yaml"
     state: absent
@@ -195,6 +203,11 @@
             retries: 10
           networks:
             litellm_internal: {}
+      {# Docker publishes no port of a container that is only in internal networks: without networks of the caller, the published port
+         needs the default network of the project #}
+      {% if (slm_ansible_role_litellm_expose_port | bool) and (slm_ansible_role_litellm_service_networks | length == 0) %}
+            default: {}
+      {% endif %}
       {% if slm_ansible_role_litellm_service_networks | length > 0 %}
             {{ slm_ansible_role_litellm_service_networks | to_nice_yaml(indent=2) | indent(12) }}
       {% endif %}
